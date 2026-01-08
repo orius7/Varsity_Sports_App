@@ -1,0 +1,273 @@
+package com.example.capstone
+
+import android.net.Uri
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil.compose.rememberAsyncImagePainter
+import com.example.capstone.ui.theme.CapstoneTheme
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Upload
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.tooling.preview.Preview
+
+// This activity displays the Account Settings screen for the user.
+class AccountSettingsPage : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Enable full-screen, edge-to-edge display.
+        enableEdgeToEdge()
+        setContent {
+            CapstoneTheme {
+                // Set up the screen with a navy background.
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color(0xFF002868)
+                ) {
+                    // Build the Account Settings screen content.
+                    AccountSettingsBody()
+                }
+            }
+        }
+    }
+}
+
+// Composable function that builds the entire Account Settings screen.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AccountSettingsBody() {
+    // Holds the URI for the user's profile image.
+    val profileImageUri = remember { mutableStateOf<Uri?>(null) }
+    // Launcher for selecting an image from device storage.
+    val imagePickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        profileImageUri.value = uri
+        if (uri != null) {
+            // Save the new profile image URI into a shared user data holder.
+            UserData.userProfilePicture.value = uri.toString()
+        }
+    }
+    // State to show a "Changes Saved" message temporarily.
+    var showChangesSaved by remember { mutableStateOf(false) }
+    // Remember a coroutine scope to handle delays.
+    val coroutineScope = rememberCoroutineScope()
+    // State variables for user details.
+    var name by remember { mutableStateOf(UserData.userName.value) }
+    // var dob by remember { mutableStateOf(UserData.dateOfBirth.value) }       // Feature temporarily disabled.
+    // var phoneNumber by remember { mutableStateOf(UserData.phone.value) }       // Feature temporarily disabled.
+    var loginEmail by remember { mutableStateOf(UserData.email.value) }
+    var pwd by remember { mutableStateOf(UserData.password.value) }
+
+    // Main layout container for the screen.
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Top app bar with the title and a back button.
+        TopAppBar(
+            title = {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Account Settings",
+                        color = Color(0xFFFFCA39),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            navigationIcon = {
+                // Get the current activity to finish when back is pressed.
+                val activity = LocalContext.current.findActivity()
+                IconButton(onClick = { activity?.finish() }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White
+                    )
+                }
+            },
+            actions = {
+                // Spacer to ensure the title stays centered.
+                Spacer(modifier = Modifier.size(48.dp))
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF002868))
+        )
+        // Main content area with padding.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(16.dp))
+            // Display the profile picture if available.
+            if (profileImageUri.value != null || UserData.userProfilePicture.value.isNotEmpty()) {
+                val painter = if (profileImageUri.value != null) {
+                    rememberAsyncImagePainter(profileImageUri.value)
+                } else {
+                    rememberAsyncImagePainter(UserData.userProfilePicture.value)
+                }
+                Image(
+                    painter = painter,
+                    contentDescription = "Profile Picture",
+                    modifier = Modifier
+                        .size(100.dp)
+                        .clip(CircleShape)
+                )
+            } else {
+                // Show a default user icon if no image is set.
+                Icon(
+                    imageVector = Icons.Rounded.Person,
+                    contentDescription = "User Icon",
+                    tint = Color.White,
+                    modifier = Modifier.size(100.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            // Button to launch the image picker.
+            OutlinedButton(
+                onClick = { imagePickerLauncher.launch("image/*") },
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
+            ) {
+                Icon(Icons.Rounded.Upload, contentDescription = "Upload")
+                Spacer(Modifier.width(4.dp))
+                Text("Upload image")
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            // Display editable user details.
+            AccountDetailItem(label = "Name", value = name) { newValue -> name = newValue }
+            // AccountDetailItem(label = "Date of Birth", value = dob) { newValue -> dob = newValue }       // Feature temporarily disabled.
+            // AccountDetailItem(label = "Phone", value = phoneNumber) { newValue -> phoneNumber = newValue }       // Feature temporarily disabled.
+            AccountDetailItem(label = "Login Email", value = loginEmail) { newValue -> loginEmail = newValue }
+            AccountDetailItem(label = "Password", value = pwd) { newValue -> pwd = newValue }
+            Spacer(modifier = Modifier.height(24.dp))
+            // Text for account deletion (functionality to be added later).
+            Text(
+                text = "Delete Account",
+                color = Color.Red,
+                fontSize = 16.sp,
+                modifier = Modifier.clickable {
+                    // Delete account functionality to be implemented.
+                }
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            // Animated message that shows "Changes Saved" when data is saved.
+            AnimatedVisibility(
+                visible = showChangesSaved,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                Text("Changes Saved", color = Color.Green, fontSize = 14.sp)
+            }
+            // Button to save the changes made by the user.
+            OutlinedButton(
+                onClick = {
+                    // Update the shared user data with new values.
+                    UserData.userName.value = name
+                    // UserData.dateOfBirth.value = dob       // Feature temporarily disabled.
+                    // UserData.phone.value = phoneNumber       // Feature temporarily disabled.
+                    UserData.email.value = loginEmail
+                    UserData.password.value = pwd
+                    coroutineScope.launch {
+                        showChangesSaved = true
+                        kotlinx.coroutines.delay(2000)
+                        showChangesSaved = false
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFCA39)),
+                modifier = Modifier
+                    .width(220.dp)
+                    .padding(vertical = 16.dp)
+            ) {
+                Text("Save Changes", color = Color.Black, fontSize = 16.sp)
+            }
+        }
+    }
+}
+
+// Composable to display a user detail item that can be edited.
+@Composable
+fun AccountDetailItem(label: String, value: String, onValueChange: (String) -> Unit) {
+    var isEditing by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                // Show the label in a lighter color.
+                Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                // If in editing mode, show a text field; otherwise, display the value.
+                if (isEditing) {
+                    OutlinedTextField(
+                        value = value,
+                        onValueChange = { onValueChange(it) },
+                        singleLine = true,
+                        textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    Text(value, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Normal)
+                }
+            }
+            // Icon button to toggle editing mode.
+            IconButton(onClick = { isEditing = !isEditing }) {
+                Icon(Icons.Rounded.Edit, contentDescription = "Edit", tint = Color.White)
+            }
+        }
+        // Divider line between detail items.
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = Color.White.copy(alpha = 0.5f)
+        )
+    }
+}
+
+@Preview(showSystemUi = true)
+@Composable
+fun AccountSettingsPreview() {
+    CapstoneTheme {
+        // Preview for the Account Settings page.
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF002868)) {
+            AccountSettingsBody()
+        }
+    }
+}

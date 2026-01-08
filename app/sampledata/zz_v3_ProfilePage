@@ -1,0 +1,347 @@
+package com.example.capstone
+
+import android.content.Context
+import android.content.Intent
+import android.os.Bundle
+import android.util.Log
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.*
+import androidx.compose.material3.ButtonDefaults.buttonColors
+import androidx.compose.runtime.*
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.capstone.BuildConfig.BASE_URL
+import com.example.capstone.models.ProfileDto
+import com.example.capstone.models.UpdateProfileDto
+import com.example.capstone.models.RoleDto                                  // *** for delete‐account hook
+import com.example.capstone.ui.theme.CapstoneTheme
+import com.google.gson.GsonBuilder
+import kotlinx.coroutines.launch
+import okhttp3.JavaNetCookieJar                                            // ***
+import okhttp3.OkHttpClient
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.net.CookieManager                                              // ***
+import java.net.CookiePolicy
+
+/** Holds our in-memory copy of the current user’s data */
+object UserData {
+    var name             = mutableStateOf("")
+    var surname          = mutableStateOf("")
+    var email            = mutableStateOf("")
+    var phoneNumber      = mutableStateOf("")
+    var concurrencyStamp = mutableStateOf<String?>(null)
+}
+
+class ProfilePage : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            CapstoneTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color    = Color(0xFF002868)
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Box(modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize()
+                        ) {
+                            ProfilePageBody()
+                        }
+                        BottomNavigationBar(selectedItem = "Profile")
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ProfilePageBody() {
+    val context        = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+
+    // UI state
+    var firstName by remember { mutableStateOf("") }
+    var lastName  by remember { mutableStateOf("") }
+    var emailAddr by remember { mutableStateOf("") }
+    var phone     by remember { mutableStateOf("") }
+    var stamp     by remember { mutableStateOf<String?>(null) }
+
+    // Pull JWT token from SharedPreferences
+    val prefs = context.getSharedPreferences("auth", Context.MODE_PRIVATE)
+    val token = prefs.getString("jwt_token", "") ?: ""
+
+    // CookieManager to capture the "userName" cookie from login
+    val cookieManager = remember {
+        CookieManager().apply { setCookiePolicy(CookiePolicy.ACCEPT_ALL) }
+    }
+
+    // OkHttpClient with CookieJar + Bearer interceptor
+    val client = remember {
+        OkHttpClient.Builder()
+            .cookieJar(JavaNetCookieJar(cookieManager))    // *** load cookies into this store
+            .addInterceptor { chain ->
+                val req = chain.request().newBuilder()
+                    .addHeader("Authorization", "Bearer $token")
+                    .build()
+                chain.proceed(req)
+            }
+            .build()
+    }
+
+    // Retrofit instance
+    val gson = GsonBuilder().setLenient().create()
+    val api = remember {
+        Retrofit.Builder()
+            .client(client)
+            .baseUrl(BASE_URL)
+            .addConverterFactory(GsonConverterFactory.create(gson))
+            .build()
+            .create(SwaggerApi::class.java)
+    }
+
+    // On first launch: read "userName" cookie → fetch profile by username
+    LaunchedEffect(Unit) {
+        try {
+            // 1. find the cookie set at login
+            val cookie = cookieManager.cookieStore.cookies
+                .find { it.name.equals("userName", ignoreCase = true) }
+            val userName = cookie?.value
+            if (userName.isNullOrBlank()) {
+                Toast.makeText(context, "Missing userName cookie", Toast.LENGTH_LONG).show()
+                return@LaunchedEffect
+            }
+
+            // 2. fetch the user details
+            val resp = api.getUserByUsername(userName)
+            if (!resp.isSuccessful) {
+                Toast.makeText(context, "User lookup failed (${resp.code()})", Toast.LENGTH_LONG).show()
+                return@LaunchedEffect
+            }
+
+            resp.body()?.let { dto: ProfileDto ->
+                firstName = dto.name.orEmpty()
+                lastName  = dto.surname.orEmpty()
+                emailAddr = dto.email.orEmpty()
+                phone     = dto.phoneNumber.orEmpty()
+                stamp     = dto.concurrencyStamp
+
+                // mirror globally if needed
+                UserData.name.value             = firstName
+                UserData.surname.value          = lastName
+                UserData.email.value            = emailAddr
+                UserData.phoneNumber.value      = phone
+                UserData.concurrencyStamp.value = stamp
+            }
+        } catch (e: Exception) {
+            Toast.makeText(context, "Error loading profile: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+            Log.e("ProfilePage", "Profile fetch failed", e)
+        }
+    }
+
+    // trigger to force the AccountDetailItem keys to refresh after save
+    var saveTrigger by remember { mutableIntStateOf(0) }
+
+    Column(
+        modifier            = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text     = "PROFILE",
+            color    = Color(0xFFFFCA39),
+            fontSize = 24.sp,
+            modifier = Modifier.padding(top = 48.dp, bottom = 16.dp)
+        )
+
+        // Editable fields (UI exactly as before)
+        key(saveTrigger) { AccountDetailItem("First Name",  firstName) { firstName = it } }
+        key(saveTrigger) { AccountDetailItem("Last Name",   lastName)  { lastName  = it } }
+        key(saveTrigger) { AccountDetailItem("Email",       emailAddr) { emailAddr = it } }
+        key(saveTrigger) { AccountDetailItem("Phone Number",phone)     { phone     = it } }
+
+        Spacer(Modifier.height(8.dp))
+
+        // Save Changes → PUT /api/account/my-profile
+        Button(
+            onClick = {
+                coroutineScope.launch {
+                    val dto = UpdateProfileDto(
+                        email            = emailAddr,
+                        firstName        = firstName,
+                        lastName         = lastName,
+                        phoneNumber      = phone,
+                        concurrencyStamp = stamp
+                    )
+                    try {
+                        val updateResp = api.updateProfile(dto)
+                        if (updateResp.isSuccessful) {
+                            updateResp.body()?.let { upd ->
+                                // sync global state
+                                UserData.name.value             = upd.name.orEmpty()
+                                UserData.surname.value          = upd.surname.orEmpty()
+                                UserData.email.value            = upd.email.orEmpty()
+                                UserData.phoneNumber.value      = upd.phoneNumber.orEmpty()
+                                UserData.concurrencyStamp.value = upd.concurrencyStamp
+                                saveTrigger += 1
+                                Toast.makeText(context, "Profile saved!", Toast.LENGTH_SHORT).show()
+                            }
+                        } else {
+                            Toast.makeText(context, "Save failed (${updateResp.code()})", Toast.LENGTH_LONG).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Error saving: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                        Log.e("ProfilePage", "updateProfile failed", e)
+                    }
+                }
+            },
+            modifier = Modifier
+                .width(220.dp)
+                .height(56.dp)
+                .padding(vertical = 8.dp),
+            colors = buttonColors(containerColor = Color(0xFFFFCA39))
+        ) {
+            Text("Save Changes", color = Color.Black)
+        }
+
+        // Change Password (unchanged navigation)
+        Button(
+            onClick   = { context.startActivity(Intent(context, ChangePasswordPage::class.java)) },
+            modifier  = Modifier
+                .width(220.dp)
+                .height(48.dp)
+                .padding(vertical = 4.dp),
+            colors    = buttonColors(containerColor = Color(0xFFFFCA39))
+        ) {
+            Text("Change Password", color = Color.Black)
+        }
+
+        Spacer(Modifier.height(24.dp))
+
+        // Contact Us (unchanged navigation)
+        Button(
+            onClick   = { context.startActivity(Intent(context, ContactUsPage::class.java)) },
+            modifier  = Modifier
+                .width(220.dp)
+                .height(48.dp)
+                .padding(vertical = 4.dp),
+            colors    = buttonColors(containerColor = Color(0xFFFFCA39))
+        ) {
+            Text("Contact Us", color = Color.Black)
+        }
+
+        // Log Out (unchanged navigation)
+        Button(
+            onClick   = { context.startActivity(Intent(context, LogInPage::class.java)) },
+            modifier  = Modifier
+                .width(220.dp)
+                .height(48.dp)
+                .padding(vertical = 4.dp),
+            colors    = buttonColors(containerColor = Color(0xFFFFCA39))
+        ) {
+            Text("Log Out", color = Color.Black)
+        }
+
+        // Delete Account → demo GET /api/identity/roles/{id}
+        TextButton(
+            onClick = {
+                coroutineScope.launch {
+                    val roleId = stamp ?: return@launch
+                    try {
+                        val roleResp = api.getRoleById(roleId)
+                        if (roleResp.isSuccessful) {
+                            val role: RoleDto? = roleResp.body()
+                            Toast.makeText(context, "Role: ${role?.name}", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(context, "Role lookup failed (${roleResp.code()})", Toast.LENGTH_LONG).show()
+                        }
+                    } catch (e: Exception) {
+                        Toast.makeText(context, "Error fetching role: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                        Log.e("ProfilePage", "getRoleById failed", e)
+                    }
+                }
+            },
+            modifier = Modifier.padding(top = 8.dp)
+        ) {
+            Text("Delete Account", color = Color.Red)
+        }
+
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+fun AccountDetailItem(
+    label:         String,
+    value:         String,
+    onValueChange: (String) -> Unit
+) {
+    var isEditing by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 14.sp)
+                if (isEditing) {
+                    OutlinedTextField(
+                        value         = value,
+                        onValueChange = onValueChange,
+                        singleLine    = true,
+                        textStyle     = TextStyle(color = Color.White, fontSize = 16.sp),
+                        modifier      = Modifier.fillMaxWidth(),
+                        colors        = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor   = Color.White,
+                            unfocusedBorderColor = Color.White,
+                            cursorColor          = Color.White
+                        )
+                    )
+                } else {
+                    Text(text = value, color = Color.White, fontSize = 16.sp)
+                }
+            }
+            IconButton(onClick = { isEditing = !isEditing }) {
+                Icon(Icons.Rounded.Edit, contentDescription = "Edit $label", tint = Color.White)
+            }
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 8.dp),
+            thickness = 1.dp,
+            color = Color.White.copy(alpha = 0.5f)
+        )
+    }
+}
+
+@Preview(showSystemUi = true)
+@Composable
+fun ProfilePagePreview() {
+    CapstoneTheme {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF002868)) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Box(modifier = Modifier.weight(1f).fillMaxSize()) {
+                    ProfilePageBody()
+                }
+                BottomNavigationBar(selectedItem = "Profile")
+            }
+        }
+    }
+}

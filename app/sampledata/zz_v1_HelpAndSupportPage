@@ -1,0 +1,116 @@
+package com.example.capstone
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.capstone.ui.theme.CapstoneTheme
+
+// Main activity for the Help & Support page.
+class HelpAndSupportPage : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Enable full-screen edge-to-edge display.
+        enableEdgeToEdge()
+        setContent {
+            CapstoneTheme {
+                // Full-screen container with a navy background.
+                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF002868)) {
+                    // Build the Help & Support screen.
+                    HelpAndSupportBody()
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HelpAndSupportBody() {
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Top app bar with a centered title and a back button.
+        TopAppBar(
+            title = {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Help & Support",
+                        color = Color(0xFFFFCA39),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            navigationIcon = {
+                // Use the current activity's finish method when back is pressed.
+                val activity = LocalContext.current.findActivity()
+                IconButton(onClick = { activity?.finish() }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White
+                    )
+                }
+            },
+            actions = {
+                // Spacer for alignment.
+                Spacer(modifier = Modifier.size(48.dp))
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF002868))
+        )
+        // Main support form content.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .padding(top = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Support message.
+            Text(
+                text = "If you are experiencing any issues, please let us know. We will try to solve them as soon as possible.",
+                color = Color(0xFFFFCA39),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Normal,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                lineHeight = 20.sp
+            )
+            // Required field for the support title.
+            RequiredField(label = "Title", placeholder = "Add your grievance title here")
+            // Multi-line field for explaining the problem.
+            RequiredField(label = "Explain the problem", placeholder = "Type your query here...", singleLine = false, maxLines = 4)
+            Spacer(modifier = Modifier.height(16.dp))
+            // Button to submit the help request.
+            Button(
+                onClick = { /* Handle submit click */ },
+                modifier = Modifier.width(160.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFCA39))
+            ) {
+                Text(text = "Submit", color = Color.Black, fontSize = 16.sp)
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+@Preview(showSystemUi = true)
+@Composable
+fun HelpAndSupportPreview() {
+    CapstoneTheme {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF002868)) {
+            HelpAndSupportBody()
+        }
+    }
+}

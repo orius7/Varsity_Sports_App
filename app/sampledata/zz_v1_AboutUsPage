@@ -1,0 +1,220 @@
+package com.example.capstone
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.capstone.ui.theme.CapstoneTheme
+import androidx.core.net.toUri
+
+// Main activity for the About Us page.
+class AboutUsPage : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Set the app to use edge-to-edge mode.
+        enableEdgeToEdge()
+        setContent {
+            CapstoneTheme {
+                // Create a full-screen surface with a navy background.
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color(0xFF002868)
+                ) {
+                    // Load the About Us page content.
+                    AboutUsBody()
+                }
+            }
+        }
+    }
+}
+
+// Composable that builds the About Us page.
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AboutUsBody() {
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Top app bar with a centered title and a back button.
+        TopAppBar(
+            title = {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "About Us",
+                        color = Color(0xFFFFCA39),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            navigationIcon = {
+                // Use the current activity's finish method when back is pressed.
+                val activity = LocalContext.current.findActivity()
+                IconButton(onClick = { activity?.finish() }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White
+                    )
+                }
+            },
+            actions = {
+                // Spacer added to center the title.
+                Spacer(modifier = Modifier.size(48.dp))
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF002868))
+        )
+        // Main content area with padding.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .padding(top = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // A box that shows the About Us description.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(16.dp)
+            ) {
+                Text(
+                    text = "At Varsity Sports, our passion is celebrating the heart and hustle of student-athletes across the nation. We bring you real-time live broadcasts, highlights, interviews, and exclusive behind-the-scenes stories that capture the spirit of competition from high school to college. You're always just a tap away from the latest plays, inspiring journeys, and community moments that define varsity sports. Join us as we honor dedication, celebrate emerging talent, and keep the excitement of the game alive wherever you are.",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            // Header for the interns section.
+            Text(
+                text = "Our Interns",
+                color = Color(0xFFFFCA39),
+                fontSize = 16.sp,
+                modifier = Modifier.align(Alignment.Start)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // Display intern profiles with dividers.
+            InternProfile(name = "John Doe", position = "Intern ...")
+            DividerLine()
+            InternProfile(name = "John Doe", position = "Intern ...")
+            DividerLine()
+            InternProfile(name = "John Doe", position = "Intern ...")
+            Spacer(modifier = Modifier.height(24.dp))
+            // Invitation message for internship.
+            Text(
+                text = "Become a Varsity Sports Show Intern to be a part of the team! Check out our website link below.",
+                color = Color(0xFFFFCA39),
+                fontSize = 14.sp,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            // Button to open the website.
+            val context = LocalContext.current
+            Button(
+                onClick = {
+                    val intent = Intent(Intent.ACTION_VIEW, "https://varsitysportsshow.com/".toUri())
+                    context.startActivity(intent)
+                },
+                modifier = Modifier.width(160.dp),
+                colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Language,
+                    contentDescription = "Website",
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Website",
+                    color = Color.White,
+                    fontSize = 16.sp
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+// Composable to display a single intern's profile with a placeholder icon.
+@Composable
+fun InternProfile(name: String, position: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Box that shows a placeholder icon.
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.White),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = "👤", fontSize = 20.sp)
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        // Column to display the intern's name and position.
+        Column {
+            Text(
+                text = "Name: $name",
+                color = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Position: $position",
+                color = Color.White,
+                fontSize = 14.sp
+            )
+        }
+    }
+}
+
+// Composable that draws a horizontal divider line.
+@Composable
+fun DividerLine() {
+    HorizontalDivider(
+        modifier = Modifier.padding(vertical = 4.dp),
+        thickness = 1.dp,
+        color = Color.White.copy(alpha = 0.5f)
+    )
+}
+
+// Preview function to see the About Us page.
+@Preview(showSystemUi = true)
+@Composable
+fun AboutUsPreview() {
+    CapstoneTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color(0xFF002868)
+        ) {
+            AboutUsBody()
+        }
+    }
+}

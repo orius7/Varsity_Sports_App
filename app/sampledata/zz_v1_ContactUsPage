@@ -1,0 +1,250 @@
+package com.example.capstone
+
+import android.os.Bundle
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Facebook
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.capstone.models.SendEmail
+import com.example.capstone.ui.theme.CapstoneTheme
+import kotlinx.coroutines.launch
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+
+// Main activity for the Contact Us page.
+class ContactUsPage : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            CapstoneTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = Color(0xFF002868)
+                ) {
+                    ContactUsBody()
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ContactUsBody() {
+    // 1. State holders for each input field
+    val senderEmailState = remember { mutableStateOf(TextFieldValue()) }
+    val subjectState     = remember { mutableStateOf(TextFieldValue()) }
+    val messageState     = remember { mutableStateOf(TextFieldValue()) }
+
+    val context         = LocalContext.current
+    val coroutineScope  = rememberCoroutineScope()
+
+    // 2. Retrofit + SwaggerApi setup
+    val retrofit = remember {
+        Retrofit.Builder()
+            .baseUrl("https://vss-backend-api-fmbjgachhph9byce.westus2-01.azurewebsites.net/")
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+    val api = remember { retrofit.create(SwaggerApi::class.java) }
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        TopAppBar(
+            title = {
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "Contact Us",
+                        color = Color(0xFFFFCA39),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            navigationIcon = {
+                val activity = LocalContext.current.findActivity()
+                IconButton(onClick = { activity?.finish() }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White
+                    )
+                }
+            },
+            actions = { Spacer(modifier = Modifier.size(48.dp)) },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF002868))
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .padding(top = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // 3. Wire up each RequiredField to its state
+            RequiredField(
+                label     = "Email",
+                placeholder = "*Your Email",
+                textState = senderEmailState
+            )
+            RequiredField(
+                label     = "Subject",
+                placeholder = "Subject",
+                textState = subjectState
+            )
+            RequiredField(
+                label     = "Message",
+                placeholder = "Your Message",
+                singleLine = false,
+                maxLines   = 4,
+                textState  = messageState
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "* fields marked with an asterisk must be filled",
+                color = Color.White.copy(alpha = 0.7f),
+                fontSize = 12.sp,
+                modifier = Modifier.align(Alignment.Start)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // 4. Send‐button triggers the API call
+            Button(
+                onClick = {
+                    coroutineScope.launch {
+                        val input = SendEmail(
+                            senderEmailAddress = senderEmailState.value.text,
+                            targetEmailAddress = "abir2@asu.edu",
+                            subject            = subjectState.value.text,
+                            body               = messageState.value.text
+                        )
+                        try {
+                            val response = api.sendEmail(input)
+                            if (response.isSuccessful) {
+                                Toast.makeText(context, "Email sent!", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "Failed to send email", Toast.LENGTH_SHORT).show()
+                            }
+                        } catch (e: Exception) {
+                            Toast.makeText(context, "Error: ${e.localizedMessage}", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                },
+                modifier = Modifier.width(160.dp),
+                colors   = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFCA39))
+            ) {
+                Text(text = "Send", color = Color.Black, fontSize = 16.sp)
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Text(
+                text     = "You can also reach out to us on our social media pages!",
+                color    = Color.White,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Normal
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Icon(
+                    imageVector = Icons.Rounded.Facebook,
+                    contentDescription = "Facebook",
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+                Icon(
+                    imageVector = Icons.Rounded.Favorite,
+                    contentDescription = "Instagram",
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+                Icon(
+                    imageVector = Icons.Rounded.Favorite,
+                    contentDescription = "X",
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+                Icon(
+                    imageVector = Icons.Rounded.Favorite,
+                    contentDescription = "YouTube",
+                    tint = Color.White,
+                    modifier = Modifier.size(32.dp)
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+}
+
+// Reusable composable for a required text field,
+// now driven by external MutableState<TextFieldValue>
+@Composable
+fun RequiredField(
+    label: String,
+    placeholder: String,
+    textState: MutableState<TextFieldValue>,
+    singleLine: Boolean = true,
+    maxLines: Int = 1
+) {
+    Text(
+        text = "$label *",
+        color = Color.White,
+        fontSize = 14.sp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 4.dp)
+    )
+    OutlinedTextField(
+        value = textState.value,
+        onValueChange = { textState.value = it },
+        placeholder = { Text(text = placeholder, color = Color.Gray, fontSize = 14.sp) },
+        textStyle = TextStyle(color = Color.White),
+        singleLine = singleLine,
+        maxLines = maxLines,
+        modifier = Modifier.fillMaxWidth(),
+        colors = TextFieldDefaults.colors(
+            unfocusedContainerColor = Color.Transparent,
+            focusedContainerColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.White.copy(alpha = 0.5f),
+            focusedIndicatorColor = Color(0xFFFFCA39),
+            cursorColor = Color(0xFFFFCA39)
+        )
+    )
+    Spacer(modifier = Modifier.height(16.dp))
+}
+
+@Preview(showSystemUi = true)
+@Composable
+fun ContactUsPreview() {
+    CapstoneTheme {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color    = Color(0xFF002868)
+        ) {
+            ContactUsBody()
+        }
+    }
+}

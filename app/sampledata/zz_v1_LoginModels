@@ -1,0 +1,12 @@
+package com.example.capstone.models
+
+data class LoginRequest(
+    val userNameOrEmailAddress: String,
+    val password: String,
+    val rememberMe: Boolean
+)
+
+data class LoginResponse(
+    val result: Int,
+    val description: String
+)

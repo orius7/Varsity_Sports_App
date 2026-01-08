@@ -1,0 +1,66 @@
+package com.example.capstone
+
+import com.example.capstone.models.AccountRegister
+import com.example.capstone.models.LiveStreamResponse
+import com.example.capstone.models.LoginRequest
+import com.example.capstone.models.LoginResponse
+import com.example.capstone.models.PasswordResetCodeRequest
+import com.example.capstone.models.RegisterResponse
+import com.example.capstone.models.ProfileDto
+import com.example.capstone.models.UpdateProfileDto
+import com.example.capstone.models.ChangePasswordInput
+import com.example.capstone.models.SendEmailDto
+import com.example.capstone.models.RoleDto
+import retrofit2.Response
+import retrofit2.http.Body
+import retrofit2.http.GET
+import retrofit2.http.POST
+import retrofit2.http.PUT
+import retrofit2.http.Path
+
+interface SwaggerApi {
+
+    // Account APIs
+    @POST("/api/account/register")
+    suspend fun registerUser(@Body request: AccountRegister): Response<RegisterResponse>
+
+    @POST("/api/account/send-password-reset-code")
+    suspend fun sendPasswordResetCode(
+        @Body request: PasswordResetCodeRequest
+    ): Response<Unit>
+
+    // Login APIs
+    @POST("/api/account/login")
+    suspend fun loginUser(@Body loginRequest: LoginRequest): Response<LoginResponse>
+
+    // Livestream APIs
+    @GET("/api/app/livestream")
+    suspend fun getAllLiveStreams(): Response<List<LiveStreamResponse>>
+
+    @GET("/api/app/livestream/{id}")
+    suspend fun getLiveStreamDetails(@Path("id") id: String): Response<LiveStreamResponse>
+
+    // Profile APIs
+    @GET("/api/account/my-profile")
+    suspend fun getProfile(): Response<ProfileDto>
+
+    @PUT("/api/account/my-profile")
+    suspend fun updateProfile(@Body dto: UpdateProfileDto): Response<ProfileDto>
+
+    @POST("/api/account/my-profile/change-password")
+    suspend fun changePassword(@Body input: ChangePasswordInput): Response<Unit>
+
+    // Email APIs
+    @POST("/api/setting-management/emailing/send-test-email")
+    suspend fun sendEmail(@Body input: SendEmailDto): Response<Unit>
+
+    // User APIs
+    @GET("/api/identity/users/by-email/{email}")
+    suspend fun getUserByEmail(@Path("email") email: String): Response<ProfileDto>
+
+    @GET("/api/identity/users/by-username/{username}")
+    suspend fun getUserByUsername(@Path("username") username: String): Response<ProfileDto>
+
+    @GET("/api/identity/roles/{id}")
+    suspend fun getRoleById(@Path("id") id: String): Response<RoleDto>
+}

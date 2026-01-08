@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- This permission allows the app to access the internet for streaming and network requests -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <application
+        android:usesCleartextTraffic="true"
+
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/varsity_launcher_icon"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/varsity_launcher_icon_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.Capstone"
+        tools:targetApi="31">
+
+        <!-- This is the launcher activity that starts when the app is opened -->
+        <activity
+            android:name=".LogInPage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Additional activities in the app -->
+        <activity
+            android:name=".AboutUsPage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".ArchivePage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".ChangePasswordPage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".ContactUsPage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".GamesPage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".HomePage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".LivePage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".MorePage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".PrivacyAndSecurityPage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".ProfilePageActivity"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".ResetPasswordPage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".SignUpPage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".SubscriptionTermsPage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+        <activity
+            android:name=".TermsOfServicePage"
+            android:exported="true"
+            android:theme="@style/Theme.Capstone" />
+
+    </application>
+</manifest>

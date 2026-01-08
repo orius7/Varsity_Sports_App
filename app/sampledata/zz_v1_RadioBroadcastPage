@@ -1,0 +1,285 @@
+package com.example.capstone
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.WifiTethering
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+
+import com.example.capstone.ui.theme.CapstoneTheme
+
+// Main activity for the Radio Broadcast page.
+class RadioBroadcastPage : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Enable edge-to-edge display.
+        enableEdgeToEdge()
+        setContent {
+            CapstoneTheme {
+                // Full-screen container with a navy background.
+                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF002868)) {
+                    // Build the radio broadcast screen.
+                    RadioBroadcastBody()
+                }
+            }
+        }
+    }
+}
+
+@SuppressLint("ContextCastToActivity")
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RadioBroadcastBody() {
+    Column(modifier = Modifier.fillMaxSize()) {
+        // Top app bar with centered title and back button.
+        TopAppBar(
+            title = {
+                Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "Radio Broadcast",
+                        color = Color(0xFFFFCA39),
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            navigationIcon = {
+                // Get the current activity and finish it on back press.
+                val activity = LocalContext.current as? Activity
+                IconButton(onClick = { activity?.finish() }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "Back",
+                        tint = Color.White
+                    )
+                }
+            },
+            actions = {
+                // Spacer to center the title.
+                Spacer(modifier = Modifier.size(48.dp))
+            },
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color(0xFF002868))
+        )
+        // Main content area.
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp)
+                .padding(top = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Big yellow box displaying broadcast details.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFFFFCA39)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    // Display a radio icon.
+                    Icon(
+                        imageVector = Icons.Rounded.WifiTethering,
+                        contentDescription = "Radio Icon",
+                        tint = Color.Black,
+                        modifier = Modifier.size(100.dp)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    // Display the match title.
+                    Text(
+                        text = "Team 1 VS Team 2",
+                        color = Color.Black,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    // Display location information.
+                    Text(
+                        text = "Live from Phoenix, Arizona",
+                        color = Color.Black,
+                        fontSize = 14.sp
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    // Row with a play button and a slider.
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(
+                            onClick = { /* Handle play/pause */ },
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = "Play",
+                                tint = Color.Black
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        var sliderPosition by remember { mutableStateOf(0f) }
+                        Slider(
+                            value = sliderPosition,
+                            onValueChange = { sliderPosition = it },
+                            modifier = Modifier.width(120.dp),
+                            colors = SliderDefaults.colors(
+                                thumbColor = Color.Black,
+                                activeTrackColor = Color.Black,
+                                inactiveTrackColor = Color.Gray
+                            )
+                        )
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            // Title for game details.
+            Text(
+                text = "Game Details",
+                color = Color(0xFFFFCA39),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Start)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // Box displaying team details and additional broadcast info.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(MaterialTheme.colorScheme.primary)
+                    .padding(16.dp)
+            ) {
+                Column {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Team 1 details.
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(text = "High School A", color = Color.White, fontSize = 14.sp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(60.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.White)
+                            )
+                        }
+                        // Vertical divider.
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .fillMaxHeight()
+                                .background(Color.White)
+                        )
+                        // Team 2 details.
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(text = "High School B", color = Color.White, fontSize = 14.sp)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Box(
+                                modifier = Modifier
+                                    .size(60.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.White)
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    // Additional broadcast details.
+                    Text(
+                        text = """
+                            Start Time: 7:00pm MST
+                            Location: Phoenix, AZ
+                            Other Details: Inter high school football semi-finals
+                        """.trimIndent(),
+                        color = Color.White,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+            // Title for broadcaster details.
+            Text(
+                text = "Broadcaster",
+                color = Color(0xFFFFCA39),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.Start)
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            // Display broadcaster profiles with a divider.
+            BroadcasterProfile(name = "John Doe")
+            DividerLine()
+            BroadcasterProfile(name = "John Doe")
+        }
+    }
+}
+
+@Composable
+fun BroadcasterProfile(name: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Box for broadcaster's placeholder icon.
+        Box(
+            modifier = Modifier
+                .padding(start = 8.dp)
+                .size(48.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color.White),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(text = "👤", fontSize = 20.sp)
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        // Display the broadcaster's name.
+        Column {
+            Text(text = "Name: $name", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Preview(showSystemUi = true)
+@Composable
+fun RadioBroadcastPreview() {
+    CapstoneTheme {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF002868)) {
+            RadioBroadcastBody()
+        }
+    }
+}
